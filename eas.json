@@ -6,8 +6,15 @@
     "preview": {
       "android": {
         "buildType": "apk"
-      },
-      "image": "latest"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
+  },
+  "submit": {
+    "production": {}
   }
 }
