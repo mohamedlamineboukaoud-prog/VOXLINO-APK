@@ -28,6 +28,9 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      - name: Configure EAS project
+        run: eas init --account laboka --non-interactive --force
+
       - name: Build Android APK with EAS
         run: eas build --platform android --profile preview --non-interactive --no-wait
         
