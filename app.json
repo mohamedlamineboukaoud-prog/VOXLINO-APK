@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "voxlino",
+    "slug": "voxlino",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.laboka.voxlino"
+    },
+    "description": "Apk"
+  }
+}
+
