@@ -5,10 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./icon.png",
     "android": {
-      "package": "com.laboka.voxlino"
+      "package": "com.laboka.voxlino",
+      "adaptiveIcon": {
+        "foregroundImage": "./icon.png",
+        "backgroundColor": "#000000"
+      }
     },
     "description": "Apk"
   }
 }
-
