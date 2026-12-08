@@ -1,273 +1,272 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  StatusBar,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
   Alert,
   Image,
   ImageBackground,
-  Platform,
-  Modal,
   Linking,
+  Modal,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { createClient } from '@supabase/supabase-js';
+import * as ImagePicker from 'expo-image-picker';
+
+const LOCAL_SERIES_IMAGE = require('./esref.jpg');
 
 let WebView = null;
 if (Platform.OS !== 'web') {
-  WebView = require('react-native-webview').WebView;
-}
-import { VideoView, useVideoPlayer } from 'expo-video';
-
-function DirectVideoPlayer({ uri, style }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = false;
-  });
-
-  return (
-    <VideoView
-      player={player}
-      style={style}
-      nativeControls
-      contentFit="contain"
-    />
-  );
+  try {
+    WebView = require('react-native-webview').WebView;
+  } catch (e) {
+    WebView = null;
+  }
 }
 
-import esrefBackground from './esref.jpg';
+let VideoView = null;
+let useVideoPlayer = null;
+if (Platform.OS !== 'web') {
+  try {
+    const expoVideo = require('expo-video');
+    VideoView = expoVideo.VideoView;
+    useVideoPlayer = expoVideo.useVideoPlayer;
+  } catch (e) {
+    VideoView = null;
+    useVideoPlayer = null;
+  }
+}
 
-const SUPABASE_URL = 'https://terbpuqeqwfccsvbzkff.supabase.co';
-const SUPABASE_KEY =
-  'sb_publishable_F2NPh7AU6EyzZbPo9C3Adg_4LrjSC72';
+const SUPABASE_URL = 'https://fomddxihjbykvbfuujuu.supabase.co';
+const SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvbWRkeGloamJ5a3ZiZnV1anV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNjMwMjcsImV4cCI6MjA4OTgzOTAyN30.8sV9oV-6C_u2V_qS5-J_u2V_qS5-J_u2V_qS5-J_u2V_qS5-J';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const DEFAULT_SERIES = [
   {
     id: 'default-1',
-    title: 'إشرف رؤيا',
-    subtitle: 'إشرف ونيسان — قصة حب ودراما وتشويق',
+    title: 'مسلسل أشرف',
+    subtitle: 'دراما • تشويق • حصري VOXLINO',
+    schedule: 'كل أربعاء الساعة 20:00',
     description:
-      'عمل درامي مشوق يجمع بين إشرف ونيسان في صراعات عاطفية وقرارات مصيرية تغير مجرى حياتهما.',
-    schedule: 'كل أربعاء — الساعة 20:00',
-    imageUrl: null,
-    localImage: esrefBackground,
+      'عمل درامي مشوّق يجمع بين الغموض والصراعات الإنسانية ضمن إنتاجات VOXLINO.',
+    imageUrl: '',
     isFeatured: true,
-  },
-  {
-    id: 'default-2',
-    title: 'مسلسل جديد قادم',
-    subtitle: 'قريباً على VOXLINO',
-    description:
-      'إنتاج درامي متواصل يجمع بين الغموض والتشويق بمشاركة نخبة من النجوم.',
-    schedule: 'قريباً',
-    imageUrl:
-      'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800',
-    localImage: null,
-    isFeatured: false,
-  },
-  {
-    id: 'default-3',
-    title: 'أسرار الماضي',
-    subtitle: 'دراما وتشويق',
-    description:
-      'أسرار مدفونة منذ سنوات تعود إلى السطح لتكشف حقائق لم تكن في الحسبان.',
-    schedule: 'كل جمعة — الساعة 21:00',
-    imageUrl:
-      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
-    localImage: null,
-    isFeatured: false,
   },
 ];
 
-function getImageSource(item) {
-  if (item?.localImage) return item.localImage;
-  if (item?.imageUrl && item.imageUrl.trim()) {
-    return { uri: item.imageUrl.trim() };
+function DirectVideoPlayer({ uri, style }) {
+  const player = useVideoPlayer
+    ? useVideoPlayer(uri, (p) => {
+        p.loop = false;
+        p.play();
+      })
+    : null;
+
+  if (VideoView && player) {
+    return (
+      <VideoView
+        player={player}
+        style={style}
+        allowsFullscreen
+        allowsPictureInPicture
+      />
+    );
   }
-  return esrefBackground;
+
+  return null;
 }
 
-function parseServerUrls(rawUrl) {
-  if (!rawUrl || typeof rawUrl !== 'string') return [];
-  return rawUrl
+function parseServerUrls(raw) {
+  if (!raw) return [];
+  return String(raw)
     .split(/[\n,]+/)
-    .map((u) => u.trim())
-    .filter((u) => u.length > 0);
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function isDirectVideoFile(url) {
   if (!url) return false;
-  return /\.(mp4|m3u8|webm|ogg|mov)(\?.*)?$/i.test(url.trim());
-}
-
-export default function App() {
+  return /\.(mp4|m3u8|webm|mov)(\?.*)?$/i.test(url.trim());
+          }
+ export default function App() {
   const [page, setPage] = useState('home');
+  const [adminTab, setAdminTab] = useState('news');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
 
   const [news, setNews] = useState([]);
   const [seriesList, setSeriesList] = useState(DEFAULT_SERIES);
-  const [adsList, setAdsList] = useState([]);
   const [episodesList, setEpisodesList] = useState([]);
-  const [selectedSeries, setSelectedSeries] = useState(DEFAULT_SERIES[0]);
+  const [adsList, setAdsList] = useState([]);
 
-  const [playerVisible, setPlayerVisible] = useState(false);
-  const [playerTitle, setPlayerTitle] = useState('');
-  const [playerServers, setPlayerServers] = useState([]);
-  const [activeServerIndex, setActiveServerIndex] = useState(0);
+  const [selectedSeries, setSelectedSeries] = useState(null);
+  const [searchText, setSearchText] = useState('');
 
   const [newsTitle, setNewsTitle] = useState('');
   const [newsContent, setNewsContent] = useState('');
 
   const [seriesTitle, setSeriesTitle] = useState('');
   const [seriesSubtitle, setSeriesSubtitle] = useState('');
-  const [seriesDescription, setSeriesDescription] = useState('');
   const [seriesSchedule, setSeriesSchedule] = useState('');
   const [seriesImageUrl, setSeriesImageUrl] = useState('');
+  const [seriesDescription, setSeriesDescription] = useState('');
   const [seriesFeatured, setSeriesFeatured] = useState(false);
 
-  const [adTitle, setAdTitle] = useState('');
-  const [adSeriesName, setAdSeriesName] = useState('');
-  const [adDescription, setAdDescription] = useState('');
-  const [adImageUrl, setAdImageUrl] = useState('');
-  const [adVideoUrl, setAdVideoUrl] = useState('');
-
-  const [epSeriesId, setEpSeriesId] = useState(DEFAULT_SERIES[0].id);
-  const [epNumber, setEpNumber] = useState('37');
+  const [epSeriesId, setEpSeriesId] = useState('default-1');
+  const [epNumber, setEpNumber] = useState('');
   const [epTitle, setEpTitle] = useState('');
-  const [epDuration, setEpDuration] = useState('45 دقيقة');
+  const [epDuration, setEpDuration] = useState('');
   const [epVideoUrl, setEpVideoUrl] = useState('');
   const [epImageUrl, setEpImageUrl] = useState('');
 
-  const [searchText, setSearchText] = useState('');
-  const [adminTab, setAdminTab] = useState('news');
+  const [adTitle, setAdTitle] = useState('');
+  const [adSeriesName, setAdSeriesName] = useState('');
+  const [adImageUrl, setAdImageUrl] = useState('');
+  const [adVideoUrl, setAdVideoUrl] = useState('');
+  const [adDescription, setAdDescription] = useState('');
+
+  const [playerVisible, setPlayerVisible] = useState(false);
+  const [playerTitle, setPlayerTitle] = useState('');
+  const [playerServers, setPlayerServers] = useState([]);
+  const [activeServerIndex, setActiveServerIndex] = useState(0);
 
   useEffect(() => {
-    loadAllData();
     checkSession();
+    loadAllData();
   }, []);
 
-  async function loadAllData() {
-    await Promise.all([
-      loadHomeNews(),
-      loadSeries(),
-      loadAds(),
-      loadEpisodes(),
-    ]);
-  }
-
   async function checkSession() {
-    const { data, error } = await supabase.auth.getSession();
-
-    if (!error && data && data.session) {
-      setUser(data.session.user);
-      const { data: adminResult, error: adminError } = await supabase.rpc(
-        'is_voxlino_admin'
-      );
-      if (!adminError && adminResult === true) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session?.user) {
         setIsAdmin(true);
       }
+    } catch (e) {
+      // تجاهل أخطاء الجلسة الأولية
     }
   }
 
-  async function loadHomeNews() {
-    const { data, error } = await supabase
-      .from('news')
-      .select('*')
-      .order('created_at', { ascending: false });
+  async function loadAllData() {
+    await Promise.all([
+      loadNews(),
+      loadSeries(),
+      loadEpisodes(),
+      loadAds(),
+    ]);
+  }
 
-    if (!error) {
-      setNews(data || []);
+  async function loadNews() {
+    try {
+      const { data, error } = await supabase
+        .from('news')
+        .select('*')
+        .order('id', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        setNews(data);
+      }
+    } catch (e) {
+      // تجاهل خطأ الشبكة المؤقت
     }
   }
 
   async function loadSeries() {
-    const { data, error } = await supabase
-      .from('series')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (!error && Array.isArray(data) && data.length > 0) {
-      const normalized = data.map((row) => ({
-        id: String(row.id),
-        title: row.title || 'مسلسل بدون عنوان',
-        subtitle: row.subtitle || 'دراما VOXLINO',
-        description:
-          row.description ||
-          'تابع أحدث حلقات المسلسل وتفاصيله عبر VOXLINO.',
-        schedule: row.schedule || 'مواعيد العرض قريباً',
-        imageUrl: row.image_url || row.imageUrl || null,
-        localImage: null,
-        isFeatured: Boolean(row.is_featured ?? row.isFeatured),
-      }));
-      setSeriesList(normalized);
-      const featuredItem =
-        normalized.find((item) => item.isFeatured) || normalized[0];
-      setSelectedSeries(featuredItem);
-      setEpSeriesId(featuredItem.id);
-    } else {
+    try {
+      const { data, error } = await supabase
+        .from('series')
+        .select('*')
+        .order('id', { ascending: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        setSeriesList(data);
+        setEpSeriesId((prev) => prev || data[0].id);
+      } else {
+        setSeriesList(DEFAULT_SERIES);
+      }
+    } catch (e) {
       setSeriesList(DEFAULT_SERIES);
-      setSelectedSeries(DEFAULT_SERIES[0]);
-      setEpSeriesId(DEFAULT_SERIES[0].id);
-    }
-  }
-
-  async function loadAds() {
-    const { data, error } = await supabase
-      .from('ads')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (!error && Array.isArray(data)) {
-      const normalized = data.map((row) => ({
-        id: String(row.id),
-        title: row.title || 'إعلان جديد',
-        seriesName: row.series_name || row.seriesName || 'VOXLINO',
-        description: row.description || '',
-        imageUrl: row.image_url || row.imageUrl || null,
-        videoUrl: row.video_url || row.videoUrl || null,
-      }));
-      setAdsList(normalized);
     }
   }
 
   async function loadEpisodes() {
-    const { data, error } = await supabase
-      .from('episodes')
-      .select('*')
-      .order('episode_number', { ascending: true });
-
-    if (!error && Array.isArray(data)) {
-      const normalized = data.map((row) => ({
-        id: String(row.id),
-        seriesId: String(row.series_id || row.seriesId || ''),
-        episodeNumber: Number(row.episode_number ?? row.episodeNumber ?? 1),
-        title: row.title || 'حلقة جديدة',
-        duration: row.duration || '45 دقيقة',
-        videoUrl: row.video_url || row.videoUrl || '',
-        imageUrl: row.image_url || row.imageUrl || null,
-      }));
-      setEpisodesList(normalized);
+    try {
+      const { data, error } = await supabase
+        .from('episodes')
+        .select('*')
+        .order('id', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        setEpisodesList(data);
+      }
+    } catch (e) {
+      // تجاهل خطأ الشبكة المؤقت
     }
   }
 
-  async function pickAndUploadVideo(target = 'episode') {
+  async function loadAds() {
+    try {
+      const { data, error } = await supabase
+        .from('ads')
+        .select('*')
+        .order('id', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        setAdsList(data);
+      }
+    } catch (e) {
+      // تجاهل خطأ الشبكة المؤقت
+    }
+  }
+
+  async function handleLogin() {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert('تنبيه', 'يرجى إدخال البريد الإلكتروني وكلمة المرور');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        Alert.alert('خطأ في الدخول', error.message);
+      } else {
+        setIsAdmin(true);
+        setEmail('');
+        setPassword('');
+        setPage('admin');
+        await loadAllData();
+      }
+    } catch (e) {
+      Alert.alert('خطأ', 'تعذر الاتصال بالخادم');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      // تجاهل
+    }
+    setIsAdmin(false);
+    setPage('home');
+}
+     async function pickAndUploadVideo(targetType) {
     try {
       if (Platform.OS !== 'web') {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) {
-          Alert.alert('تنبيه', 'يرجى السماح بالوصول إلى المعرض لاختيار الفيديو.');
+          Alert.alert('تنبيه', 'يرجى السماح بالوصول إلى معرض الفيديو');
           return;
         }
       }
@@ -285,356 +284,75 @@ export default function App() {
       const asset = result.assets[0];
       setUploadingVideo(true);
 
-      const response = await fetch(asset.uri);
-      const arrayBuffer = await response.arrayBuffer();
+      const ext =
+        (asset.fileName && asset.fileName.split('.').pop()) ||
+        (asset.uri && asset.uri.split('.').pop()?.split('?')[0]) ||
+        'mp4';
+      const cleanExt = ext.length <= 5 ? ext.toLowerCase() : 'mp4';
+      const fileName = `${targetType}-${Date.now()}.${cleanExt}`;
 
-      const rawName = asset.fileName || `video-${Date.now()}.mp4`;
-      const extMatch = rawName.match(/\.([a-zA-Z0-9]+)$/);
-      const ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
-      const filePath = `${target}/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2, 8)}.${ext}`;
-      const contentType =
-        asset.mimeType || `video/${ext === 'mov' ? 'quicktime' : ext}`;
+      const response = await fetch(asset.uri);
+      const blob = await response.blob();
 
       const { error: uploadError } = await supabase.storage
         .from('videos')
-        .upload(filePath, arrayBuffer, {
-          contentType,
+        .upload(fileName, blob, {
+          contentType: asset.mimeType || `video/${cleanExt}`,
           upsert: false,
         });
 
-      setUploadingVideo(false);
-
       if (uploadError) {
-        Alert.alert('فشل رفع الفيديو', uploadError.message);
+        Alert.alert('خطأ في الرفع', uploadError.message);
         return;
       }
 
-      const { data: pubData } = supabase.storage
+      const { data: publicUrlData } = supabase.storage
         .from('videos')
-        .getPublicUrl(filePath);
+        .getPublicUrl(fileName);
 
-      const publicUrl = pubData?.publicUrl || '';
-      if (target === 'ad') {
-        setAdVideoUrl((prev) => (prev ? `${prev}\n${publicUrl}` : publicUrl));
-      } else {
-        setEpVideoUrl((prev) => (prev ? `${prev}\n${publicUrl}` : publicUrl));
+      const uploadedUrl = publicUrlData?.publicUrl || '';
+
+      if (targetType === 'episode') {
+        setEpVideoUrl((prev) =>
+          prev.trim() ? `${prev.trim()}\n${uploadedUrl}` : uploadedUrl
+        );
+      } else if (targetType === 'ad') {
+        setAdVideoUrl(uploadedUrl);
       }
 
-      Alert.alert('تم الرفع', 'تم رفع الفيديو إلى Supabase وإرفاق رابطه بنجاح.');
-    } catch (err) {
-      setUploadingVideo(false);
-      Alert.alert(
-        'خطأ أثناء الرفع',
-        err?.message || 'تعذر رفع الفيديو من الجهاز.'
-      );
-    }
-  }
-
-  function openVideoPlayer(title, rawUrl) {
-    const servers = parseServerUrls(rawUrl);
-    if (servers.length === 0) {
-      Alert.alert('تنبيه', 'لا يوجد رابط فيديو أو سيرفر مرفق لهذا العنصر.');
-      return;
-    }
-    setPlayerTitle(title || 'مشاهدة الفيديو');
-    setPlayerServers(servers);
-    setActiveServerIndex(0);
-    setPlayerVisible(true);
-  }
-
-  async function confirmAction(title, message, onConfirm) {
-    if (Platform.OS === 'web') {
-      const ok =
-        typeof window !== 'undefined' && window.confirm(`${title}\n${message}`);
-      if (ok) {
-        await onConfirm();
-      }
-      return;
-    }
-
-    Alert.alert(title, message, [
-      { text: 'إلغاء', style: 'cancel' },
-      { text: 'حذف', style: 'destructive', onPress: onConfirm },
-    ]);
-  }
-
-  async function handleLogin() {
-    if (!email.trim() || !password) {
-      Alert.alert('تنبيه', 'أدخل البريد الإلكتروني وكلمة المرور.');
-      return;
-    }
-
-    setLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password: password,
-    });
-
-    if (error) {
-      setLoading(false);
-      Alert.alert('فشل الدخول', error.message);
-      return;
-    }
-
-    const { data: adminResult, error: adminError } = await supabase.rpc(
-      'is_voxlino_admin'
-    );
-
-    setLoading(false);
-
-    if (adminError || adminResult !== true) {
-      await supabase.auth.signOut();
-      setIsAdmin(false);
-      Alert.alert('غير مسموح', 'هذا الحساب ليس حساب مشرف.');
-      return;
-    }
-
-    setUser(data.user);
-    setIsAdmin(true);
-    setPage('admin');
-    setPassword('');
-    await loadAllData();
-  }
-
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    setUser(null);
-    setIsAdmin(false);
-    setPage('home');
-  }
-
-  async function publishNews() {
-    if (!newsTitle.trim() || !newsContent.trim()) {
-      Alert.alert('تنبيه', 'اكتب عنوان الخبر ومحتواه.');
-      return;
-    }
-
-    setLoading(true);
-    const { error } = await supabase.from('news').insert([
-      {
-        title: newsTitle.trim(),
-        content: newsContent.trim(),
-      },
-    ]);
-    setLoading(false);
-
-    if (error) {
-      Alert.alert('خطأ', error.message);
-      return;
-    }
-
-    setNewsTitle('');
-    setNewsContent('');
-    await loadHomeNews();
-    Alert.alert('نجح', 'تم نشر الخبر بنجاح.');
-  }
-
-  async function deleteNews(id) {
-    await confirmAction(
-      'حذف الخبر',
-      'هل تريد حذف هذا الخبر؟',
-      async () => {
-        const { error } = await supabase.from('news').delete().eq('id', id);
-        if (error) {
-          Alert.alert('خطأ', error.message);
-        } else {
-          await loadHomeNews();
-        }
-      }
-    );
-  }
-
-  async function publishSeries() {
-    if (!seriesTitle.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم المسلسل.');
-      return;
-    }
-
-    setLoading(true);
-    const { error } = await supabase.from('series').insert([
-      {
-        title: seriesTitle.trim(),
-        subtitle: seriesSubtitle.trim() || 'دراما VOXLINO',
-        description:
-          seriesDescription.trim() ||
-          'تابع أحدث حلقات المسلسل ومواعيده عبر VOXLINO.',
-        schedule: seriesSchedule.trim() || 'قريباً',
-        image_url: seriesImageUrl.trim() || null,
-        is_featured: seriesFeatured,
-      },
-    ]);
-    setLoading(false);
-
-    if (error) {
-      Alert.alert(
-        'تنبيه قاعدة البيانات',
-        'تأكد من إنشاء جدول series في Supabase أولاً.\n' + error.message
-      );
-      return;
-    }
-
-    setSeriesTitle('');
-    setSeriesSubtitle('');
-    setSeriesDescription('');
-    setSeriesSchedule('');
-    setSeriesImageUrl('');
-    setSeriesFeatured(false);
-    await loadSeries();
-    Alert.alert('نجح', 'تمت إضافة المسلسل بنجاح.');
-  }
-
-  async function deleteSeries(id) {
-    if (String(id).startsWith('default-')) {
-      Alert.alert('تنبيه', 'هذا المسلسل افتراضي من الكود ولا يمكن حذفه مباشرة.');
-      return;
-    }
-
-    await confirmAction(
-      'حذف المسلسل',
-      'هل تريد حذف هذا المسلسل؟',
-      async () => {
-        const { error } = await supabase.from('series').delete().eq('id', id);
-        if (error) {
-          Alert.alert('خطأ', error.message);
-        } else {
-          await loadSeries();
-        }
-      }
-    );
-  }
-
-  async function publishEpisode() {
-    const servers = parseServerUrls(epVideoUrl);
-    if (!epTitle.trim() || servers.length === 0) {
-      Alert.alert(
-        'تنبيه',
-        'اكتب عنوان الحلقة وأرفق رابط سيرفر واحد على الأقل.'
-      );
-      return;
-    }
-
-    const parsedNum = parseInt(epNumber, 10);
-    setLoading(true);
-    const { error } = await supabase.from('episodes').insert([
-      {
-        series_id: epSeriesId || seriesList[0]?.id || 'default-1',
-        episode_number: Number.isNaN(parsedNum) ? 1 : parsedNum,
-        title: epTitle.trim(),
-        duration: epDuration.trim() || '45 دقيقة',
-        video_url: servers.join('\n'),
-        image_url: epImageUrl.trim() || null,
-      },
-    ]);
-    setLoading(false);
-
-    if (error) {
-      Alert.alert('خطأ', error.message);
-      return;
-    }
-
-    setEpTitle('');
-    setEpVideoUrl('');
-    setEpImageUrl('');
-    setEpNumber(String((Number.isNaN(parsedNum) ? 1 : parsedNum) + 1));
-    await loadEpisodes();
-    Alert.alert('نجح', 'تمت إضافة الحلقة بنجاح.');
-  }
-
-  async function deleteEpisode(id) {
-    await confirmAction(
-      'حذف الحلقة',
-      'هل تريد حذف هذه الحلقة؟',
-      async () => {
-        const { error } = await supabase
-          .from('episodes')
-          .delete()
-          .eq('id', id);
-        if (error) {
-          Alert.alert('خطأ', error.message);
-        } else {
-          await loadEpisodes();
-        }
-      }
-    );
-  }
-
-  async function publishAd() {
-    if (!adTitle.trim()) {
-      Alert.alert('تنبيه', 'اكتب عنوان الإعلان.');
-      return;
-    }
-
-    setLoading(true);
-    const { error } = await supabase.from('ads').insert([
-      {
-        title: adTitle.trim(),
-        series_name: adSeriesName.trim() || 'VOXLINO',
-        description: adDescription.trim() || '',
-        image_url: adImageUrl.trim() || null,
-        video_url: adVideoUrl.trim() || null,
-      },
-    ]);
-    setLoading(false);
-
-    if (error) {
-      Alert.alert(
-        'تنبيه قاعدة البيانات',
-        'تأكد من إنشاء جدول ads في Supabase أولاً.\n' + error.message
-      );
-      return;
-    }
-
-    setAdTitle('');
-    setAdSeriesName('');
-    setAdDescription('');
-    setAdImageUrl('');
-    setAdVideoUrl('');
-    await loadAds();
-    Alert.alert('نجح', 'تم نشر الإعلان بنجاح.');
-  }
-
-  async function deleteAd(id) {
-    await confirmAction(
-      'حذف الإعلان',
-      'هل تريد حذف هذا الإعلان؟',
-      async () => {
-        const { error } = await supabase.from('ads').delete().eq('id', id);
-        if (error) {
-          Alert.alert('خطأ', error.message);
-        } else {
-          await loadAds();
-        }
-      }
-    );
-  }
-
-  function openSeriesDetails(item) {
-    setSelectedSeries(item);
-    setPage('seriesDetails');
-  }
-
-  function renderHeader() {
+      Alert.alert('تم الرفع', 'تم رفع الفيديو بنجاح وإضافة الرابط');
+    } catch (e) {
+      Alert.alert('خطأ', 'حدث
+   function renderHeader(showBack = false, onBackPress = null) {
     return (
       <View style={styles.header}>
+        {showBack ? (
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={onBackPress || (() => setPage('home'))}
+          >
+            <Ionicons name="arrow-back" size={18} color="#FFFFFF" />
+            <Text style={styles.headerLink}>رجوع</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => setPage(isAdmin ? 'admin' : 'login')}
+          >
+            <Ionicons
+              name={isAdmin ? 'settings-outline' : 'lock-closed-outline'}
+              size={16}
+              color="#D9AE55"
+            />
+            <Text style={styles.headerLink}>
+              {isAdmin ? 'لوحة الإدارة' : 'دخول الإدارة'}
+            </Text>
+          </TouchableOpacity>
+        )}
+
         <TouchableOpacity onPress={() => setPage('home')}>
           <Text style={styles.logo}>
             VOX<Text style={styles.logoRed}>LINO</Text>
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.headerButton}
-          onPress={() => setPage(isAdmin ? 'admin' : 'login')}
-        >
-          <Ionicons
-            name={isAdmin ? 'shield-checkmark' : 'lock-closed'}
-            size={14}
-            color="#FFFFFF"
-          />
-          <Text style={styles.headerLink}>
-            {isAdmin ? 'لوحة المشرف' : 'دخول المشرف'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -642,126 +360,195 @@ export default function App() {
   }
 
   function renderHome() {
-    const featuredSeries =
-      seriesList.find((item) => item.isFeatured) || seriesList[0];
+    const featuredEpisodes = episodesList.filter(
+      (ep) => String(ep.seriesId) === String(featuredSeries?.id)
+    );
+    const latestEpisode = featuredEpisodes[0] || episodesList[0] || null;
 
     return (
       <ScrollView style={styles.container}>
         <ImageBackground
-          source={getImageSource(featuredSeries)}
+          source={getSeriesImageSource(featuredSeries)}
           style={styles.hero}
           imageStyle={styles.heroImage}
         >
           <View style={styles.heroOverlay}>
-            {renderHeader()}
+            {renderHeader(false)}
 
             <View style={styles.heroText}>
-              <Text style={styles.featured}>المسلسل المميز</Text>
+              <Text style={styles.featured}>★ مسلسل مميز على VOXLINO</Text>
               <Text style={styles.heroTitle}>{featuredSeries.title}</Text>
-              <Text style={styles.heroSubtitle}>{featuredSeries.subtitle}</Text>
+              <Text style={styles.heroSubtitle}>
+                {featuredSeries.subtitle}
+              </Text>
 
               <View style={styles.heroButtons}>
-               <TouchableOpacity
+                <TouchableOpacity
                   style={styles.watchButton}
-                  onPress={() => openSeriesDetails(featuredSeries)}
+                  onPress={() => {
+                    if (latestEpisode?.videoUrl) {
+                      openPlayer(
+                        `${featuredSeries.title} - حلقة ${latestEpisode.episodeNumber}`,
+                        latestEpisode.videoUrl
+                      );
+                    } else {
+                      openSeriesDetails(featuredSeries);
+                    }
+                  }}
                 >
-                  <Ionicons name="play" size={16} color="#FFFFFF" />
-                  <Text style={styles.watchText}>اكتشف المسلسل</Text>
+                  <Ionicons name="play" size={18} color="#FFFFFF" />
+                  <Text style={styles.watchText}>شاهد الآن</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   style={styles.infoButton}
-                  onPress={() => setPage('visitorNews')}
+                  onPress={() => openSeriesDetails(featuredSeries)}
                 >
                   <Ionicons
-                    name="newspaper-outline"
-                    size={16}
-                    color="#FFFFFF"
+                    name="information-circle-outline"
+                    size={18}
+                    color="#D9AE55"
                   />
-                  <Text style={styles.infoText}>آخر الأخبار</Text>
+                  <Text style={styles.infoText}>التفاصيل والحلقات</Text>
                 </TouchableOpacity>
               </View>
             </View>
           </View>
         </ImageBackground>
 
-        <Text style={styles.sectionTitle}>الأكثر انتظاراً</Text>
+        <Text style={styles.sectionTitle}>المسلسلات</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {seriesList.map((item) => (
+          {seriesList.map((s) => (
             <TouchableOpacity
-              key={item.id}
+              key={s.id}
               style={styles.seriesCard}
-              onPress={() => openSeriesDetails(item)}
+              onPress={() => openSeriesDetails(s)}
             >
               <Image
-                source={getImageSource(item)}
+                source={getSeriesImageSource(s)}
                 style={styles.seriesImage}
               />
               <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.title}
+                {s.title}
               </Text>
               <Text style={styles.cardSubtitle} numberOfLines={1}>
-                {item.subtitle}
+                {s.subtitle}
+              </Text>
+              <Text style={styles.scheduleMiniText} numberOfLines={1}>
+                {s.schedule}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>أحدث الأخبار</Text>
-          <TouchableOpacity onPress={() => setPage('visitorNews')}>
-            <Text style={styles.moreText}>عرض الكل</Text>
-          </TouchableOpacity>
-        </View>
-
-        {news.length === 0 ? (
-          <Text style={styles.emptyText}>لا توجد أخبار حالياً.</Text>
+        <Text style={styles.sectionTitle}>أحدث الحلقات</Text>
+        {episodesList.length === 0 ? (
+          <Text style={styles.emptyText}>لا توجد حلقات مضافة حالياً</Text>
         ) : (
-          news.slice(0, 5).map((item) => (
-            <View style={styles.newsCard} key={item.id}>
+          episodesList.slice(0, 5).map((ep) => {
+            const parentSeries =
+              seriesList.find((s) => String(s.id) === String(ep.seriesId)) ||
+              featuredSeries;
+            return (
+              <TouchableOpacity
+                key={ep.id}
+                style={styles.episodeCard}
+                onPress={() =>
+                  openPlayer(
+                    `${parentSeries?.title || 'VOXLINO'} - حلقة ${ep.episodeNumber}`,
+                    ep.videoUrl
+                  )
+                }
+              >
+                <Image
+                  source={
+                    ep.imageUrl && ep.imageUrl.trim()
+                      ? { uri: ep.imageUrl.trim() }
+                      : getSeriesImageSource(parentSeries)
+                  }
+                  style={styles.episodeThumb}
+                />
+                <View style={styles.episodeInfo}>
+                  <Text style={styles.episodeBadge}>
+                    {parentSeries?.title} • حلقة {ep.episodeNumber}
+                  </Text>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {ep.title}
+                  </Text>
+                  <Text style={styles.cardSubtitle}>{ep.duration}</Text>
+                </View>
+                <View style={styles.playCircle}>
+                  <Ionicons name="play" size={18} color="#FFFFFF" />
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        )}
+
+        <Text style={styles.sectionTitle}>الإعلانات والتشويق</Text>
+        {adsList.length === 0 ? (
+          <Text style={styles.emptyText}>لا توجد إعلانات حالياً</Text>
+        ) : (
+          adsList.slice(0, 3).map((ad) => (
+            <View key={ad.id} style={styles.largeCard}>
+              <Image
+                source={
+                  ad.imageUrl && ad.imageUrl.trim()
+                    ? { uri: ad.imageUrl.trim() }
+                    : LOCAL_SERIES_IMAGE
+                }
+                style={styles.largeImage}
+              />
+              <Text style={styles.cardTitle}>{ad.title}</Text>
+              <Text style={styles.cardSubtitle}>{ad.seriesName}</Text>
+              {ad.videoUrl ? (
+                <TouchableOpacity
+                  style={styles.watchButton}
+                  onPress={() => openPlayer(ad.title, ad.videoUrl)}
+                >
+                  <Ionicons name="play" size={16} color="#FFFFFF" />
+                  <Text style={styles.watchText}>مشاهدة الإعلان</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ))
+        )}
+
+        <Text style={styles.sectionTitle}>آخر الأخبار</Text>
+        {news.length === 0 ? (
+          <Text style={styles.emptyText}>لا توجد أخبار حالياً</Text>
+        ) : (
+          news.slice(0, 3).map((item) => (
+            <View key={item.id} style={styles.newsCard}>
               <Text style={styles.newsTitle}>{item.title}</Text>
               <Text style={styles.newsContent}>{item.content}</Text>
             </View>
           ))
         )}
 
-        <Text style={styles.footer}>VOXLINO ORIGINAL</Text>
+        <Text style={styles.footer}>VOXLINO</Text>
       </ScrollView>
     );
   }
 
   function renderSeriesDetails() {
-    const item = selectedSeries || seriesList[0];
+    const current = selectedSeries || featuredSeries;
     const seriesEpisodes = episodesList.filter(
-      (ep) => String(ep.seriesId) === String(item.id)
+      (ep) => String(ep.seriesId) === String(current.id)
     );
 
     return (
       <ScrollView style={styles.container}>
         <ImageBackground
-          source={getImageSource(item)}
+          source={getSeriesImageSource(current)}
           style={styles.detailsHero}
           imageStyle={styles.heroImage}
         >
           <View style={styles.heroOverlay}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                style={styles.headerButton}
-                onPress={() => setPage('visitorSeries')}
-              >
-                <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
-                <Text style={styles.headerLink}>المسلسلات</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.logo}>
-                VOX<Text style={styles.logoRed}>LINO</Text>
-              </Text>
-            </View>
-
+            {renderHeader(true, () => setPage('home'))}
             <View style={styles.heroText}>
-              <Text style={styles.featured}>تفاصيل العمل</Text>
-              <Text style={styles.heroTitle}>{item.title}</Text>
-              <Text style={styles.heroSubtitle}>{item.subtitle}</Text>
+              <Text style={styles.heroTitle}>{current.title}</Text>
+              <Text style={styles.heroSubtitle}>{current.subtitle}</Text>
             </View>
           </View>
         </ImageBackground>
@@ -770,69 +557,47 @@ export default function App() {
           <View style={styles.scheduleBadge}>
             <Ionicons name="time-outline" size={18} color="#D9AE55" />
             <Text style={styles.scheduleText}>
-              موعد العرض: {item.schedule || 'قريباً'}
+              موعد العرض: {current.schedule || 'قريباً'}
             </Text>
           </View>
 
-          <Text style={styles.sectionTitleNoMargin}>القصة والملخص</Text>
           <Text style={styles.detailsDescription}>
-            {item.description ||
-              'VOXLINO عمل درامي متكامل يقدم تجربة مشاهدة مميزة عبر منصتنا.'}
+            {current.description || 'لا يوجد وصف متاح لهذا المسلسل حالياً.'}
           </Text>
 
-          <Text style={styles.sectionTitleNoMargin}>
-            الحلقات ({seriesEpisodes.length})
-          </Text>
-
+          <Text style={styles.sectionTitleNoMargin}>الحلقات المتاحة</Text>
           {seriesEpisodes.length === 0 ? (
             <Text style={styles.emptyText}>
-              لا توجد حلقات مضافة لهذا المسلسل حالياً.
+              لم تتم إضافة حلقات لهذا المسلسل بعد
             </Text>
           ) : (
-            seriesEpisodes.map((ep) => {
-              const serverCount = parseServerUrls(ep.videoUrl).length;
-              return (
-                <TouchableOpacity
-                  key={ep.id}
-                  style={styles.episodeCard}
-                  onPress={() =>
-                    openVideoPlayer(
-                      `${item.title} — الحلقة ${ep.episodeNumber}: ${ep.title}`,
-                      ep.videoUrl
-                    )
+            seriesEpisodes.map((ep) => (
+              <TouchableOpacity
+                key={ep.id}
+                style={styles.episodeCard}
+                onPress={() =>
+                  openPlayer(`${current.title} - حلقة ${ep.episodeNumber}`, ep.videoUrl)
+                }
+              >
+                <Image
+                  source={
+                    ep.imageUrl && ep.imageUrl.trim()
+                      ? { uri: ep.imageUrl.trim() }
+                      : getSeriesImageSource(current)
                   }
-                >
-                  <Image
-                    source={
-                      ep.imageUrl
-                        ? { uri: ep.imageUrl }
-                        : getImageSource(item)
-                    }
-                    style={styles.episodeThumb}
-                  />
-                  <View style={styles.episodeInfo}>
-                    <Text style={styles.episodeBadge}>
-                      حلقة {ep.episodeNumber} • {ep.duration}
-                      {serverCount > 1 ? ` • ${serverCount} سيرفرات` : ''}
-                    </Text>
-                    <Text style={styles.newsTitle} numberOfLines={1}>
-                      {ep.title}
-                    </Text>
-                  </View>
-                  <View style={styles.playCircle}>
-                    <Ionicons name="play" size={18} color="#FFFFFF" />
-                  </View>
-                </TouchableOpacity>
-              );
-            })
+                  style={styles.episodeThumb}
+                />
+                <View style={styles.episodeInfo}>
+                  <Text style={styles.episodeBadge}>حلقة {ep.episodeNumber}</Text>
+                  <Text style={styles.cardTitle}>{ep.title}</Text>
+                  <Text style={styles.cardSubtitle}>{ep.duration}</Text>
+                </View>
+                <View style={styles.playCircle}>
+                  <Ionicons name="play" size={18} color="#FFFFFF" />
+                </View>
+              </TouchableOpacity>
+            ))
           )}
-
-          <TouchableOpacity
-            style={styles.primaryButtonNoMargin}
-            onPress={() => setPage('visitorAds')}
-          >
-            <Text style={styles.primaryButtonText}>مشاهدة الإعلانات</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     );
@@ -841,22 +606,18 @@ export default function App() {
   function renderSeries() {
     return (
       <ScrollView style={styles.container}>
-        {renderHeader()}
-
+        {renderHeader(true, () => setPage('home'))}
         <Text style={styles.pageTitle}>المسلسلات</Text>
-
-        {seriesList.map((item) => (
+        {seriesList.map((s) => (
           <TouchableOpacity
+            key={s.id}
             style={styles.largeCard}
-            key={item.id}
-            onPress={() => openSeriesDetails(item)}
+            onPress={() => openSeriesDetails(s)}
           >
-            <Image source={getImageSource(item)} style={styles.largeImage} />
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
-            <Text style={styles.scheduleMiniText}>
-              {item.schedule || 'مواعيد العرض قريباً'}
-            </Text>
+            <Image source={getSeriesImageSource(s)} style={styles.largeImage} />
+            <Text style={styles.cardTitle}>{s.title}</Text>
+            <Text style={styles.cardSubtitle}>{s.subtitle}</Text>
+            <Text style={styles.scheduleMiniText}>{s.schedule}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -866,33 +627,33 @@ export default function App() {
   function renderAds() {
     return (
       <ScrollView style={styles.container}>
-        {renderHeader()}
-
+        {renderHeader(true, () => setPage('home'))}
         <Text style={styles.pageTitle}>الإعلانات</Text>
-
         {adsList.length === 0 ? (
-          <Text style={styles.emptyText}>لا توجد إعلانات حالياً.</Text>
+          <Text style={styles.emptyText}>لا توجد إعلانات متاحة حالياً</Text>
         ) : (
           adsList.map((ad) => (
-            <View style={styles.largeCard} key={ad.id}>
-              {ad.imageUrl ? (
-                <Image
-                  source={{ uri: ad.imageUrl }}
-                  style={styles.largeImage}
-                />
-              ) : null}
-              <Text style={styles.featured}>{ad.seriesName}</Text>
+            <View key={ad.id} style={styles.largeCard}>
+              <Image
+                source={
+                  ad.imageUrl && ad.imageUrl.trim()
+                    ? { uri: ad.imageUrl.trim() }
+                    : LOCAL_SERIES_IMAGE
+                }
+                style={styles.largeImage}
+              />
               <Text style={styles.cardTitle}>{ad.title}</Text>
+              <Text style={styles.cardSubtitle}>{ad.seriesName}</Text>
               {ad.description ? (
                 <Text style={styles.newsContent}>{ad.description}</Text>
               ) : null}
               {ad.videoUrl ? (
                 <TouchableOpacity
                   style={styles.watchButton}
-                  onPress={() => openVideoPlayer(ad.title, ad.videoUrl)}
+                  onPress={() => openPlayer(ad.title, ad.videoUrl)}
                 >
                   <Ionicons name="play" size={16} color="#FFFFFF" />
-                  <Text style={styles.watchText}>مشاهدة فيديو الإعلان</Text>
+                  <Text style={styles.watchText}>مشاهدة الإعلان</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -905,15 +666,13 @@ export default function App() {
   function renderNews() {
     return (
       <ScrollView style={styles.container}>
-        {renderHeader()}
-
+        {renderHeader(true, () => setPage('home'))}
         <Text style={styles.pageTitle}>الأخبار</Text>
-
         {news.length === 0 ? (
-          <Text style={styles.emptyText}>لا توجد أخبار حالياً.</Text>
+          <Text style={styles.emptyText}>لا توجد أخبار حالياً</Text>
         ) : (
           news.map((item) => (
-            <View style={styles.newsCard} key={item.id}>
+            <View key={item.id} style={styles.newsCard}>
               <Text style={styles.newsTitle}>{item.title}</Text>
               <Text style={styles.newsContent}>{item.content}</Text>
             </View>
@@ -924,75 +683,81 @@ export default function App() {
   }
 
   function renderSearch() {
-    const query = searchText.trim().toLowerCase();
-
-    const matchedSeries = !query
-      ? seriesList
-      : seriesList.filter(
-          (item) =>
-            item.title.toLowerCase().includes(query) ||
-            item.subtitle.toLowerCase().includes(query)
-        );
-
-    const matchedNews = !query
-      ? []
-      : news.filter(
-          (item) =>
-            (item.title || '').toLowerCase().includes(query) ||
-            (item.content || '').toLowerCase().includes(query)
-        );
+    const q = searchText.trim().toLowerCase();
+    const matchedSeries = q
+      ? seriesList.filter(
+          (s) =>
+            (s.title && s.title.toLowerCase().includes(q)) ||
+            (s.subtitle && s.subtitle.toLowerCase().includes(q))
+        )
+      : [];
+    const matchedEpisodes = q
+      ? episodesList.filter(
+          (ep) =>
+            (ep.title && ep.title.toLowerCase().includes(q)) ||
+            String(ep.episodeNumber || '').includes(q)
+        )
+      : [];
 
     return (
       <ScrollView style={styles.container}>
-        {renderHeader()}
-
-        <Text style={styles.pageTitle}>البحث</Text>
-
+        {renderHeader(true, () => setPage('home'))}
+        <Text style={styles.pageTitle}>بحث</Text>
         <TextInput
           style={styles.input}
-          placeholder="ابحث عن مسلسل أو خبر..."
+          placeholder="ابحث عن مسلسل أو حلقة..."
           placeholderTextColor="#888"
           value={searchText}
           onChangeText={setSearchText}
         />
 
-        <Text style={styles.sectionTitle}>المسلسلات</Text>
-        {matchedSeries.length === 0 ? (
-          <Text style={styles.emptyText}>لا توجد مسلسلات مطابقة.</Text>
-        ) : (
-          matchedSeries.map((item) => (
-            <TouchableOpacity
-              style={styles.searchResultCard}
-              key={item.id}
-              onPress={() => openSeriesDetails(item)}
-            >
-              <Image
-                source={getImageSource(item)}
-                style={styles.searchThumb}
-              />
-              <View style={styles.searchTextCol}>
-                <Text style={styles.newsTitle}>{item.title}</Text>
-                <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
-              </View>
-            </TouchableOpacity>
-          ))
-        )}
-
-        {query ? (
+        {q.length > 0 && (
           <>
-            <Text style={styles.sectionTitle}>الأخبار</Text>
-            {matchedNews.length === 0 ? (
-              <Text style={styles.emptyText}>لا توجد أخبار مطابقة.</Text>
+            <Text style={styles.sectionTitle}>المسلسلات المطابقة</Text>
+            {matchedSeries.length === 0 ? (
+              <Text style={styles.emptyText}>لا توجد مسلسلات مطابقة</Text>
             ) : (
-              matchedNews.map((item) => (
-                <View style={styles.newsCard} key={item.id}>
-                  <Text style={styles.newsTitle}>{item.title}</Text>
-                  <Text style={styles.newsContent}>{item.content}</Text>
-                </View>
+              matchedSeries.map((s) => (
+                <TouchableOpacity
+                  key={s.id}
+                  style={styles.searchResultCard}
+                  onPress={() => openSeriesDetails(s)}
+                >
+                  <Image
+                    source={getSeriesImageSource(s)}
+                    style={styles.searchThumb}
+                  />
+                  <View style={styles.searchTextCol}>
+                    <Text style={styles.cardTitle}>{s.title}</Text>
+                    <Text style={styles.cardSubtitle}>{s.subtitle}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
+
+            <Text style={styles.sectionTitle}>الحلقات المطابقة</Text>
+            {matchedEpisodes.length === 0 ? (
+              <Text style={styles.emptyText}>لا توجد حلقات مطابقة</Text>
+            ) : (
+              matchedEpisodes.map((ep) => (
+                <TouchableOpacity
+                  key={ep.id}
+                  style={styles.searchResultCard}
+                  onPress={() =>
+                    openPlayer(`حلقة ${ep.episodeNumber} - ${ep.title}`, ep.videoUrl)
+                  }
+                >
+                  <View style={styles.searchTextCol}>
+                    <Text style={styles.cardTitle}>
+                      حلقة {ep.episodeNumber}: {ep.title}
+                    </Text>
+                    <Text style={styles.cardSubtitle}>{ep.duration}</Text>
+                  </View>
+                </TouchableOpacity>
               ))
             )}
           </>
-        ) : null}
+        )}
       </ScrollView>
     );
   }
@@ -1003,13 +768,12 @@ export default function App() {
         <Text style={styles.logoCenter}>
           VOX<Text style={styles.logoRed}>LINO</Text>
         </Text>
-
-        <Text style={styles.pageTitle}>دخول المشرف</Text>
+        <Text style={styles.pageTitle}>دخول الإدارة</Text>
 
         <TextInput
           style={styles.input}
           placeholder="البريد الإلكتروني"
-          placeholderTextColor="#777"
+          placeholderTextColor="#888"
           keyboardType="email-address"
           autoCapitalize="none"
           value={email}
@@ -1019,7 +783,7 @@ export default function App() {
         <TextInput
           style={styles.input}
           placeholder="كلمة المرور"
-          placeholderTextColor="#777"
+          placeholderTextColor="#888"
           secureTextEntry
           value={password}
           onChangeText={setPassword}
@@ -1036,39 +800,35 @@ export default function App() {
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => setPage('home')}>
-          <Text style={styles.moreText}>العودة للرئيسية</Text>
+          <Text style={styles.moreText}>العودة إلى الرئيسية</Text>
         </TouchableOpacity>
       </View>
     );
-  }
-
+      }
   function renderAdmin() {
-    if (!isAdmin) return renderLogin();
-
     return (
       <ScrollView style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.logo}>
-            VOX<Text style={styles.logoRed}>LINO</Text>
-          </Text>
-
           <TouchableOpacity
             style={styles.logoutButton}
             onPress={handleLogout}
           >
-            <Ionicons name="log-out-outline" size={16} color="#FF5367" />
-            <Text style={styles.deleteText}>تسجيل الخروج</Text>
+            <Ionicons name="log-out-outline" size={18} color="#FF5367" />
+            <Text style={styles.headerLink}>خروج</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => setPage('home')}>
+            <Text style={styles.logo}>
+              VOX<Text style={styles.logoRed}>LINO</Text>
+            </Text>
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.pageTitle}>لوحة المشرف</Text>
+        <Text style={styles.pageTitle}>لوحة الإدارة</Text>
 
         <View style={styles.adminTabs}>
           <TouchableOpacity
-            style={[
-              styles.adminTab,
-              adminTab === 'news' && styles.adminTabActive,
-            ]}
+            style={[styles.adminTab, adminTab === 'news' && styles.adminTabActive]}
             onPress={() => setAdminTab('news')}
           >
             <Text style={styles.adminTabText}>الأخبار</Text>
@@ -1095,10 +855,7 @@ export default function App() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.adminTab,
-              adminTab === 'ads' && styles.adminTabActive,
-            ]}
+            style={[styles.adminTab, adminTab === 'ads' && styles.adminTabActive]}
             onPress={() => setAdminTab('ads')}
           >
             <Text style={styles.adminTabText}>الإعلانات</Text>
@@ -1109,7 +866,6 @@ export default function App() {
           <>
             <View style={styles.adminCard}>
               <Text style={styles.sectionTitleNoMargin}>إضافة خبر جديد</Text>
-
               <TextInput
                 style={styles.inputNoMargin}
                 placeholder="عنوان الخبر"
@@ -1353,7 +1109,8 @@ export default function App() {
                     حلقة {ep.episodeNumber}: {ep.title}
                   </Text>
                   <Text style={styles.cardSubtitle}>
-                    {ep.duration} • {count === 1 ? 'سيرفر واحد' : `${count} سيرفرات`}
+                    {ep.duration} •{' '}
+                    {count === 1 ? 'سيرفر واحد' : `${count} سيرفرات`}
                   </Text>
                   <TouchableOpacity
                     style={styles.deleteButton}
@@ -1463,8 +1220,7 @@ export default function App() {
         )}
       </ScrollView>
     );
-  }
-
+}
   function renderVideoModal() {
     const currentUrl = playerServers[activeServerIndex] || '';
 
@@ -1562,7 +1318,14 @@ export default function App() {
                 <DirectVideoPlayer
                   key={currentUrl}
                   uri={currentUrl}
-                  style={styles.webview || { flex: 1, width: '100%', height: 260, backgroundColor: '#000000' }}
+                  style={
+                    styles.webview || {
+                      flex: 1,
+                      width: '100%',
+                      height: 260,
+                      backgroundColor: '#000000',
+                    }
+                  }
                 />
               ) : WebView ? (
                 <WebView
@@ -1598,10 +1361,30 @@ export default function App() {
 
     const navItems = [
       { key: 'home', label: 'الرئيسية', icon: 'home', iconOutline: 'home-outline' },
-      { key: 'visitorSeries', label: 'المسلسلات', icon: 'tv', iconOutline: 'tv-outline' },
-      { key: 'visitorAds', label: 'الإعلانات', icon: 'megaphone', iconOutline: 'megaphone-outline' },
-      { key: 'visitorNews', label: 'الأخبار', icon: 'newspaper', iconOutline: 'newspaper-outline' },
-      { key: 'visitorSearch', label: 'بحث', icon: 'search', iconOutline: 'search-outline' },
+      {
+        key: 'visitorSeries',
+        label: 'المسلسلات',
+        icon: 'tv',
+        iconOutline: 'tv-outline',
+      },
+      {
+        key: 'visitorAds',
+        label: 'الإعلانات',
+        icon: 'megaphone',
+        iconOutline: 'megaphone-outline',
+      },
+      {
+        key: 'visitorNews',
+        label: 'الأخبار',
+        icon: 'newspaper',
+        iconOutline: 'newspaper-outline',
+      },
+      {
+        key: 'visitorSearch',
+        label: 'بحث',
+        icon: 'search',
+        iconOutline: 'search-outline',
+      },
     ];
 
     return (
@@ -1797,7 +1580,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: 'bold',
     textAlign: 'right',
-    marginHorizonta    l: 16,
+    marginHorizontal: 16,
     marginTop: 24,
     marginBottom: 13,
   },
@@ -2212,7 +1995,9 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
 });
-       
 
-                      
-     
+                    
+            
+                   
+                  
+                
